@@ -1,0 +1,16 @@
+[project]
+name = "contract-intelligence"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi[standard]>=0.168.3",
+    "llama-index-core>=0.14.26",
+    "llama-index-embeddings-google-genai>=0.7.0",
+    "llama-index-llms-google-genai>=0.12.1",
+    "llama-index-readers-file>=0.8.0",
+    "llama-index-vector-stores-postgres>=0.10.0",
+    "pydantic-settings>=2.16.4",
+]
+
+[tool.uv]
+link-mode = "copy"
