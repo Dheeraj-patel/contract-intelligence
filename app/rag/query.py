@@ -1,5 +1,5 @@
 import time
-
+from llama_index.core.vector_stores import MetadataFilter, MetadataFilters
 from google.genai import errors
 from llama_index.core import VectorStoreIndex
 from llama_index.core.vector_stores import MetadataFilter, MetadataFilters
@@ -31,14 +31,17 @@ def _token_usage(response) -> tuple[int, int]:
     return usage.get("prompt_token_count") or 0, usage.get("candidates_token_count") or 0
 
 
-def ask(question: str, client_id: str) -> dict:
-    start = time.perf_counter()
+def ask(question: str, tenant_id: str, client_id: str | None = None) -> dict:
+    start = time.perf_counter()                     # ← ye line wapas daalo
 
-    # 1. Retrieve: sirf is client ke chunks
+    filters = [MetadataFilter(key="tenant_id", value=tenant_id)]
+    if client_id:
+        filters.append(MetadataFilter(key="client_id", value=client_id))
     retriever = index.as_retriever(
         similarity_top_k=settings.top_k,
-        filters=MetadataFilters(filters=[MetadataFilter(key="client_id", value=client_id)]),
+        filters=MetadataFilters(filters=filters),
     )
+    # ... baaki same ...
     nodes = retriever.retrieve(question)
 
     # 2. Score threshold
@@ -66,7 +69,7 @@ def ask(question: str, client_id: str) -> dict:
     latency_ms = int((time.perf_counter() - start) * 1000)
     with get_session() as session:
         session.add(UsageLog(
-            client_id=client_id, question=question, model=model,
+            tenant_id=tenant_id, client_id=client_id, question=question, model=model,
             input_tokens=in_tok, output_tokens=out_tok, latency_ms=latency_ms,
         ))
         session.commit()
