@@ -18,17 +18,16 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def register_document(path: Path, client_id: str, file_name: str) -> tuple[Document, bool]:
-    """Duplicate check + record banao. Return: (document, naya_hai?)"""
+def register_document(path: Path, tenant_id: str, client_id: str,
+                      file_name: str) -> tuple[Document, bool]:
     file_hash = file_sha256(path)
     with get_session() as session:
-        existing = session.scalar(
-            select(Document).where(Document.client_id == client_id, Document.file_hash == file_hash)
-        )
+        existing = session.scalar(select(Document).where(
+            Document.tenant_id == tenant_id, Document.file_hash == file_hash))
         if existing:
             return existing, False
-
-        doc = Document(client_id=client_id, file_name=file_name, file_hash=file_hash)
+        doc = Document(tenant_id=tenant_id, client_id=client_id,
+                       file_name=file_name, file_hash=file_hash)
         session.add(doc)
         session.commit()
         return doc, True
@@ -42,6 +41,7 @@ def process_document(document_id: str, path: Path) -> None:
             pages = PDFReader().load_data(file=path)
             for p in pages:
                 p.metadata.update({
+                    "tenant_id": doc.tenant_id,
                     "client_id": doc.client_id,
                     "document_id": doc.id,
                     "file_name": doc.file_name,
@@ -64,12 +64,8 @@ def process_document(document_id: str, path: Path) -> None:
         session.commit()
 
 
-def ingest_file(path: Path, client_id: str, file_name: str) -> Document:
-    """Scripts ke liye: register + process, ek saath."""
-    doc, is_new = register_document(path, client_id, file_name)
-    if not is_new:
-        print(f"⏭  Skip: {file_name} pehle se hai (status: {doc.status})")
-        return doc
-    process_document(doc.id, path)
-    with get_session() as session:
-        return session.get(Document, doc.id)
+def ingest_file(path: Path, tenant_id: str, client_id: str) -> bool:
+    doc, is_new = register_document(path, tenant_id, client_id, path.name)
+    if is_new:
+        process_document(doc.id, path)
+    return is_new

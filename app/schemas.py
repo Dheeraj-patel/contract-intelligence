@@ -7,6 +7,7 @@ class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    client_id: str 
     file_name: str
     status: str
     pages: int | None
@@ -14,8 +15,16 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
 
+class ClientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    name: str
+    email_domain: str | None
+    created_at: datetime
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
+    client_id: str | None = None      # diya toh sirf us client ke contracts
 
 
 class Source(BaseModel):
